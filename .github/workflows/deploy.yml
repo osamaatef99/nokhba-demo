@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -18,13 +18,33 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Clean repository root
+        run: |
+          git config user.name "nokhba-bot"
+          git config user.email "nokhba-bot@users.noreply.github.com"
+          shopt -s nullglob
+          newest=$(ls -t *.zip | head -n 1)
+          echo "Newest bundle: $newest"
+          changed=0
+          for f in [0-9]*-*; do
+            case "$f" in *.zip) continue;; esac
+            git rm -q "$f" && changed=1
+          done
+          for z in *.zip; do
+            if [ "$z" != "$newest" ]; then git rm -q "$z" && changed=1; fi
+          done
+          if [ "$changed" = "1" ]; then
+            git commit -m "Clean repository root" && git push
+          else
+            echo "nothing to clean"
+          fi
       - name: Unpack the newest site bundle
         run: |
           mkdir -p dist
           zipfile=$(ls -t *.zip | head -n 1)
           echo "Using $zipfile"
           unzip -o "$zipfile" -d dist
-          ls dist
+          ls dist | head
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -18,10 +18,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack the site bundle
+      - name: Unpack the newest site bundle
         run: |
           mkdir -p dist
-          unzip -o ./*.zip -d dist
+          zipfile=$(ls -t *.zip | head -n 1)
+          echo "Using $zipfile"
+          unzip -o "$zipfile" -d dist
           ls dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

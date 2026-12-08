@@ -18,12 +18,19 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Pick and clean the site bundle
+        with:
+          fetch-depth: 0
+      - name: Pick the newest bundle and clean the root
         run: |
           git config user.name "nokhba-bot"
           git config user.email "nokhba-bot@users.noreply.github.com"
           shopt -s nullglob
-          bundle=$(ls -1 *.zip | sort -V | tail -n 1)
+          newest_zip() {
+            for z in *.zip; do
+              printf '%s %s\n' "$(git log -1 --format=%ct -- "$z")" "$z"
+            done | sort -n | tail -n 1 | cut -d' ' -f2-
+          }
+          bundle=$(newest_zip)
           echo "Bundle: $bundle"
           changed=0
           for f in [0-9]*-*; do
@@ -38,11 +45,17 @@ jobs:
           else
             echo "nothing to clean"
           fi
-      - name: Unpack the site bundle
+      - name: Unpack the newest site bundle
         run: |
-          mkdir -p dist
-          bundle=$(ls -1 *.zip | sort -V | tail -n 1)
+          shopt -s nullglob
+          newest_zip() {
+            for z in *.zip; do
+              printf '%s %s\n' "$(git log -1 --format=%ct -- "$z")" "$z"
+            done | sort -n | tail -n 1 | cut -d' ' -f2-
+          }
+          bundle=$(newest_zip)
           echo "Using $bundle"
+          mkdir -p dist
           unzip -o "$bundle" -d dist
           ls dist | head
       - uses: actions/configure-pages@v5
